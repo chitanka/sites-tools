@@ -1,9 +1,36 @@
 homepage:
     path: /
+    controller: App\Controller\HomeController::indexAction
+    methods: GET
+
+sfb_check:
+    path: /sfb-check
     controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController
     defaults:
-        route: sfb_editor
+        path: /sfb-check/
+        permanent: true
+
+sfb_check_slash:
+    path: /sfb-check/
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController
+    defaults:
+        path: /sfb-check/index.html
         permanent: false
+
+sandbox:
+    path: /sandbox
+    controller: App\Controller\SandboxController::indexAction
+    methods: [GET, POST]
+
+specialchar:
+    path: /specialchar
+    controller: App\Controller\SpecialcharController::indexAction
+    methods: GET
+
+specialchar_slash:
+    path: /specialchar/
+    controller: App\Controller\SpecialcharController::indexAction
+    methods: GET
 
 sfb_editor:
     path: /sfb

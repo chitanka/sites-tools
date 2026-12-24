@@ -24,7 +24,6 @@ class SfbEditorController extends AbstractController {
 	private $checker;
 	private $noms;
 	private $replacer;
-	private $sandboxUrl;
 
 	public function __construct(
 		SfbSessionStore $store,
@@ -33,8 +32,7 @@ class SfbEditorController extends AbstractController {
 		SfbInfoBuilder $infoBuilder,
 		SfbChecker $checker,
 		NomenclatureLoader $noms,
-		SfbReplacer $replacer,
-		string $sandboxUrl
+		SfbReplacer $replacer
 	) {
 		$this->store = $store;
 		$this->parser = $parser;
@@ -43,15 +41,15 @@ class SfbEditorController extends AbstractController {
 		$this->checker = $checker;
 		$this->noms = $noms;
 		$this->replacer = $replacer;
-		$this->sandboxUrl = $sandboxUrl;
 	}
 
 	public function indexAction(): Response {
+		$sandboxUrl = $this->generateUrl('sandbox');
 		return $this->render('SfbEditor/index.html.twig', [
 			'title' => 'Обработка на SFB',
 			'subtitle' => 'временен файл · не се записва в база',
 			'noms' => $this->noms->all(),
-			'sandbox_url' => $this->sandboxUrl,
+			'sandbox_url' => $sandboxUrl,
 			'sfb_routes' => [
 				'upload' => $this->generateUrl('sfb_editor_upload'),
 				'session' => $this->generateUrl('sfb_editor_session'),
@@ -67,7 +65,7 @@ class SfbEditorController extends AbstractController {
 				'noms' => $this->generateUrl('sfb_editor_noms'),
 				'replace' => $this->generateUrl('sfb_editor_replace'),
 				'preview' => $this->generateUrl('sfb_editor_preview'),
-				'sandbox' => $this->sandboxUrl,
+				'sandbox' => $sandboxUrl,
 			],
 		]);
 	}

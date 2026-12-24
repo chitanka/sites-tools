@@ -684,6 +684,11 @@
 </div>
 {% endblock %}
 
+{% block javascripts %}
+	<script src="{{ asset('vendor/js/jquery.min.js') }}"></script>
+	<script src="{{ asset('js/text.js') }}?v={{ asset_version }}"></script>
+{% endblock %}
+
 {% block inline_js %}
 <script src="{{ asset('js/sfb-editor.js') }}?v={{ asset_version }}-{{ sfb_v }}"></script>
 {% endblock %}

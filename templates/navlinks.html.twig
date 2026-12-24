@@ -45,8 +45,11 @@
 		<div class="navbody">
 			<h3>Работилница</h3>
 			<ul class="textmenu">
+				<li><a href="{{ path('homepage') }}">Помощни инструменти</a></li>
 				<li><a href="{{ path('sfb_editor') }}">Обработка на SFB</a></li>
-				<li><a href="{{ sandbox_url }}">Пясъчник</a></li>
+				<li><a href="{{ path('sfb_check') }}">Проверител на SFB</a></li>
+				<li><a href="{{ path('sandbox') }}">Пясъчник</a></li>
+				<li><a href="{{ path('specialchar') }}">Специални знаци</a></li>
 				<li><a href="{{ lib }}/new">Новодобавено</a></li>
 				<li><a href="{{ lib }}/statistics">Статистика</a></li>
 			</ul>
@@ -63,7 +66,7 @@
 				<li><a href="//wiki.workroom.chitanka.info">Читалие</a></li>
 				<li><a href="//rechnik.chitanka.info">Речник</a></li>
 				<li><a href="//gramofonche.chitanka.info">Грамофонче</a></li>
-				<li><a href="{{ path('sfb_editor') }}">Сръчко</a></li>
+				<li><a href="{{ path('homepage') }}">Сръчко</a></li>
 			</ul>
 		</div>
 	</div>

@@ -1,0 +1,44 @@
+{% extends 'layout.html.twig' %}
+
+{% block content %}
+<form class="specialchar-form" action="{{ path('specialchar') }}" method="get">
+	<div class="form-group">
+		<label for="inputChar">Обикновен знак</label>
+		<input id="inputChar" name="char" class="form-control input" placeholder="Обикновен знак" value="{{ char }}">
+	</div>
+	<div class="form-group">
+		<label for="inputMark">Диакритичен знак</label>
+		<select id="inputMark" name="mark" class="form-control input">
+			<option value="">(Избор)</option>
+			{% for name, title in titles %}
+				<option value="{{ name }}" {% if name == mark %}selected{% endif %}>{{ title }}</option>
+			{% endfor %}
+		</select>
+	</div>
+</form>
+
+<input id="outputChar" class="form-control specialchar-output" readonly>
+{% endblock %}
+
+{% block inline_js %}
+<script>
+(function () {
+	var diacritics = {{ diacritics|json_encode|raw }};
+	var inputChar = document.getElementById('inputChar');
+	var inputMark = document.getElementById('inputMark');
+	var outputChar = document.getElementById('outputChar');
+
+	function generateDiacriticChar() {
+		var diacritic = diacritics[inputMark.value];
+		outputChar.value = diacritic ? (inputChar.value + diacritic) : '';
+	}
+
+	inputChar.addEventListener('input', generateDiacriticChar);
+	inputMark.addEventListener('change', generateDiacriticChar);
+	outputChar.addEventListener('focus', function () {
+		outputChar.select();
+	});
+	generateDiacriticChar();
+})();
+</script>
+{% endblock %}

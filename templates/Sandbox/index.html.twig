@@ -1,0 +1,40 @@
+{% extends 'layout.html.twig' %}
+
+{% block content %}
+
+{% if html_content is not empty %}
+	<div class="text-content text-content-main {% if is_gamebook %}content-type-gamebook{% endif %}">
+		{{ html_content|raw }}
+	</div>
+	<hr style="clear:both">
+{% endif %}
+
+<p>Тук може да изпробвате как би изглеждал в библиотеката даден текст във формат SFB.</p>
+<form action="{{ path('sandbox') }}" method="post" role="form" class="sandbox-form">
+	<div class="form-group">
+		<label for="content">Текст в SFB:</label>
+		<textarea class="form-control" name="content" id="content" cols="80" rows="30">{{ content }}</textarea>
+	</div>
+	<div class="form-group">
+		<label for="image_dir">Път за картинките:</label>
+		<input class="form-control" type="text" name="image_dir" id="image_dir" size="60" maxlength="255" value="{{ image_dir }}" />
+	</div>
+	<div class="form-group">
+		<div class="checkbox">
+			<label>
+				<input type="checkbox" name="is_gamebook" value="1" {% if is_gamebook %}checked{% endif %}>
+				Режим „книга игра“
+			</label>
+		</div>
+	</div>
+	<div class="form-group">
+		<input type="submit" class="btn btn-primary" value="Преглед">
+	</div>
+</form>
+
+{% endblock %}
+
+{% block javascripts %}
+	<script src="{{ asset('vendor/js/jquery.min.js') }}"></script>
+	<script src="{{ asset('js/text.js') }}?v={{ asset_version }}"></script>
+{% endblock %}

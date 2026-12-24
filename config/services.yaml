@@ -1,12 +1,10 @@
 parameters:
     env(SFB_TMP_DIR): '%kernel.project_dir%/var/sfb-tmp'
     env(SFB_NOMENCLATURES_INI): '%kernel.project_dir%/config/MyLibNomenclatures.ini'
-    env(SANDBOX_URL): 'https://chitanka.info/sandbox'
     env(CHITANKA_URL): 'https://chitanka.info'
     sfb_tmp_dir: '%env(SFB_TMP_DIR)%'
     sfb_nomenclatures_ini: '%env(SFB_NOMENCLATURES_INI)%'
     sfb_session_ttl: 86400
-    sandbox_url: '%env(SANDBOX_URL)%'
     chitanka_url: '%env(CHITANKA_URL)%'
 
 services:
@@ -17,7 +15,6 @@ services:
             $sfbTmpDir: '%sfb_tmp_dir%'
             $sfbNomenclaturesIni: '%sfb_nomenclatures_ini%'
             $sfbSessionTtl: '%sfb_session_ttl%'
-            $sandboxUrl: '%sandbox_url%'
 
     App\:
         resource: '../src/'

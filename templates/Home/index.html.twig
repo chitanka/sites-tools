@@ -1,0 +1,10 @@
+{% extends 'layout.html.twig' %}
+
+{% block content %}
+<ul class="tools-home-list">
+	<li><a href="{{ path('sfb_check') }}">Проверител на SFB за грешки</a></li>
+	<li><a href="{{ path('sandbox') }}">Пясъчник за игра със SFB</a></li>
+	<li><a href="{{ path('specialchar') }}">Генератор на специални знаци</a></li>
+	<li><a href="{{ path('sfb_editor') }}">Обработка на SFB</a></li>
+</ul>
+{% endblock %}
