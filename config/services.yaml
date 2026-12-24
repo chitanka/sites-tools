@@ -6,6 +6,7 @@ parameters:
     sfb_nomenclatures_ini: '%env(SFB_NOMENCLATURES_INI)%'
     sfb_session_ttl: 86400
     chitanka_url: '%env(CHITANKA_URL)%'
+    chitanka_labels_cache: '%kernel.project_dir%/var/chitanka-labels.json'
 
 services:
     _defaults:
@@ -15,6 +16,8 @@ services:
             $sfbTmpDir: '%sfb_tmp_dir%'
             $sfbNomenclaturesIni: '%sfb_nomenclatures_ini%'
             $sfbSessionTtl: '%sfb_session_ttl%'
+            $chitankaUrl: '%chitanka_url%'
+            $labelsCacheFile: '%chitanka_labels_cache%'
 
     App\:
         resource: '../src/'
