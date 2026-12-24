@@ -2505,7 +2505,10 @@
 				html += '<li class="' + rowCls + '" data-iid="' + esc(issue.id) + '" tabindex="0">' +
 					'<span class="' + kindCls + '">' + esc(issue.label || issue.kind || '') + '</span>' +
 					'<span class="frag">' + frag + '</span>' +
-					'<span class="muted small">' + esc(issue.status || 'pending') + '</span></li>';
+					'<span class="check-row-side">' +
+						'<button type="button" class="btn-sfb check-goto" data-check-goto="' + esc(issue.id) + '" title="Към мястото в текста">текст</button>' +
+						'<span class="muted small">' + esc(issue.status || 'pending') + '</span>' +
+					'</span></li>';
 			});
 			if (view.length > limit) {
 				var left = view.length - limit;
@@ -2604,6 +2607,128 @@
 			el.innerHTML = esc(snippet.slice(0, at))
 				+ '<mark class="' + cls + '">' + esc(mark) + '</mark>'
 				+ esc(snippet.slice(at + mark.length));
+		}
+
+		function lineStartOffset(text, lineIdx) {
+			if (lineIdx == null || lineIdx < 0) return -1;
+			var lines = String(text).split('\n');
+			if (lineIdx >= lines.length) return -1;
+			var off = 0;
+			for (var i = 0; i < lineIdx; i++) off += lines[i].length + 1;
+			return off;
+		}
+
+		function issueNeedles(issue) {
+			// Exact hit first, wider snippet only if the hit is not in the file.
+			var raw = [issue.mark, issue.hit, issue.snippet, issue.fragment];
+			var out = [];
+			var seen = {};
+			raw.forEach(function (n) {
+				n = String(n || '').replace(/\u00a0/g, ' ');
+				var variants = [n.trim(), n.replace(/\s+/g, ' ').trim()];
+				// Clip marks added by the checker are not in the file.
+				if (n.charAt(0) === '…') variants.push(n.slice(1).trim());
+				if (n.charAt(n.length - 1) === '…' && n.length > 8) variants.push(n.slice(0, -1).trim());
+				variants.forEach(function (v) {
+					v = String(v || '').trim();
+					if (v.length < 2 || seen[v]) return;
+					seen[v] = true;
+					out.push(v);
+				});
+			});
+			return out;
+		}
+
+		/** Find the issue in the check textarea. Prefer the stored line, then nearby text. */
+		function locateIssueInText(text, issue) {
+			if (!issue || text == null) return null;
+			var lines = String(text).split('\n');
+			var lineIdx = (issue.line === 0 || issue.line) ? parseInt(issue.line, 10) : -1;
+			if (isNaN(lineIdx)) lineIdx = -1;
+			var needles = issueNeedles(issue);
+
+			function hitOnLine(idx, needle) {
+				if (idx < 0 || idx >= lines.length || !needle) return -1;
+				var at = lines[idx].indexOf(needle);
+				if (at >= 0) return at;
+				var flatLine = lines[idx].replace(/\s+/g, ' ');
+				var flatNeedle = needle.replace(/\s+/g, ' ');
+				var fat = flatLine.indexOf(flatNeedle);
+				if (fat < 0) return -1;
+				// Whitespace-collapsed index is only a hint — fall back to the raw line.
+				var rawAt = lines[idx].indexOf(flatNeedle);
+				return rawAt >= 0 ? rawAt : 0;
+			}
+
+			var order = [];
+			if (lineIdx >= 0) {
+				order.push(lineIdx);
+				for (var d = 1; d <= 4; d++) {
+					order.push(lineIdx - d);
+					order.push(lineIdx + d);
+				}
+			}
+			for (var oi = 0; oi < order.length; oi++) {
+				var li = order[oi];
+				for (var ni = 0; ni < needles.length; ni++) {
+					var col = hitOnLine(li, needles[ni]);
+					if (col >= 0) {
+						var start = lineStartOffset(text, li) + col;
+						return { start: start, end: start + needles[ni].length, line: li };
+					}
+				}
+			}
+			for (var nj = 0; nj < needles.length; nj++) {
+				var pos = text.indexOf(needles[nj]);
+				if (pos >= 0) {
+					return { start: pos, end: pos + needles[nj].length, line: text.slice(0, pos).split('\n').length - 1 };
+				}
+			}
+			if (lineIdx >= 0 && lineIdx < lines.length) {
+				var ls = lineStartOffset(text, lineIdx);
+				return { start: ls, end: ls + lines[lineIdx].length, line: lineIdx };
+			}
+			return null;
+		}
+
+		function scrollTextareaToOffset(ta, idx) {
+			var style = window.getComputedStyle(ta);
+			var lh = parseFloat(style.lineHeight);
+			if (!lh || isNaN(lh)) lh = (parseFloat(style.fontSize) || 14) * 1.55;
+			var lineNo = ta.value.slice(0, idx).split('\n').length;
+			ta.scrollTop = Math.max(0, (lineNo - 4) * lh);
+		}
+
+		function jumpToIssueInText(issue) {
+			if (!issue) return;
+			closeModals();
+			var ta = $('#check-view');
+			if (!ta) {
+				toast('Няма текст за преглед');
+				return;
+			}
+			var loc = locateIssueInText(ta.value || '', issue);
+			if (!loc) {
+				toast('Не намерих мястото в текста');
+				return;
+			}
+			state.activeIssueId = issue.id;
+			state.currentIssue = issue;
+			try { ta.focus(); } catch (err) { /* ignore */ }
+			try { ta.setSelectionRange(loc.start, Math.max(loc.start + 1, loc.end)); } catch (err2) { /* ignore */ }
+			scrollTextareaToOffset(ta, loc.start);
+			ta.classList.add('sfb-jump-flash');
+			clearTimeout(jumpToIssueInText._t);
+			jumpToIssueInText._t = setTimeout(function () {
+				ta.classList.remove('sfb-jump-flash');
+			}, 1200);
+			if (ta.scrollIntoView) ta.scrollIntoView({ block: 'center', behavior: 'smooth' });
+			var list = $('#check-list');
+			if (list) {
+				$$('#check-list .find-row').forEach(function (r) { r.classList.remove('is-active'); });
+				var row = list.querySelector('.find-row[data-iid="' + issue.id + '"]');
+				if (row) row.classList.add('is-active');
+			}
 		}
 
 		function openCheckModal(issue) {
@@ -3398,10 +3523,25 @@
 					renderCheckList();
 					return;
 				}
+				var gotoBtn = e.target.closest('[data-check-goto]');
+				if (gotoBtn) {
+					e.preventDefault();
+					e.stopPropagation();
+					var jumpIssue = issueById(gotoBtn.getAttribute('data-check-goto'));
+					if (jumpIssue) jumpToIssueInText(jumpIssue);
+					return;
+				}
 				var row = e.target.closest('.find-row[data-iid]');
 				if (!row) return;
 				var issue = issueById(row.getAttribute('data-iid'));
 				if (issue) openCheckModal(issue);
+			});
+		}
+
+		var checkGoto = $('#check-goto');
+		if (checkGoto) {
+			checkGoto.addEventListener('click', function () {
+				if (state.currentIssue) jumpToIssueInText(state.currentIssue);
 			});
 		}
 

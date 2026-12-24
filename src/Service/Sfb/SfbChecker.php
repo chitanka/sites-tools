@@ -690,37 +690,60 @@ class SfbChecker {
 
 	private function checkShortMarkerInsideWord(string $text, array $lines): array {
 		$issues = [];
-		if (preg_match_all('/(\p{L})_(?!\s)(\p{L})/u', $text, $mm, PREG_OFFSET_CAPTURE)) {
+		// Underscores inside {img:rune_name.png|…} and other {…} markup are file
+		// names / tags, not a glued italic marker in prose.
+		$scan = $this->maskBraceMarkup($text);
+		if (preg_match_all('/(\p{L})_(?!\s)(\p{L})/u', $scan, $mm, PREG_OFFSET_CAPTURE)) {
 			foreach ($mm[0] as $hit) {
 				$snippet = $hit[0];
-				$ctx = $this->contextAroundByte($text, (int) $hit[1], $snippet, 20);
+				$byteOff = (int) $hit[1];
+				$ctx = $this->contextAroundByte($text, $byteOff, $snippet, 20);
 				$issues[] = $this->issue(
 					'modifier',
 					'проверка',
 					'_ в дума',
 					'Слепено _ вътре в дума (wo_r_d) — чупи акцента',
 					$ctx !== '' ? $ctx : $snippet,
-					$this->findLineContaining($lines, $snippet),
+					$this->lineIndexFromByte($byteOff),
 					'critical'
 				);
 			}
 		}
-		if (preg_match_all('/(\p{L})__(?!\s)(\p{L})/u', $text, $mm, PREG_OFFSET_CAPTURE)) {
+		if (preg_match_all('/(\p{L})__(?!\s)(\p{L})/u', $scan, $mm, PREG_OFFSET_CAPTURE)) {
 			foreach ($mm[0] as $hit) {
 				$snippet = $hit[0];
-				$ctx = $this->contextAroundByte($text, (int) $hit[1], $snippet, 20);
+				$byteOff = (int) $hit[1];
+				$ctx = $this->contextAroundByte($text, $byteOff, $snippet, 20);
 				$issues[] = $this->issue(
 					'modifier',
 					'проверка',
 					'__ в дума',
 					'Слепено __ вътре в дума — чупи силния акцент',
 					$ctx !== '' ? $ctx : $snippet,
-					$this->findLineContaining($lines, $snippet),
+					$this->lineIndexFromByte($byteOff),
 					'critical'
 				);
 			}
 		}
 		return $issues;
+	}
+
+	/**
+	 * Blank out {...} spans (images, modifiers, style tags) but keep byte
+	 * length and newlines so PCRE offsets still point into the original text.
+	 */
+	private function maskBraceMarkup(string $text): string {
+		$scan = $text;
+		for ($guard = 0; $guard < 8; $guard++) {
+			$next = preg_replace_callback('/\{[^{}]*\}/u', function ($m) {
+				return str_repeat(' ', strlen($m[0]));
+			}, $scan);
+			if (!is_string($next) || $next === $scan) {
+				break;
+			}
+			$scan = $next;
+		}
+		return $scan;
 	}
 
 	/**
@@ -842,11 +865,13 @@ class SfbChecker {
 			['/[^ \t>_\}]—/u', 'тире', 'Дълго тире без интервал отпред'],
 			// Mandor MarkFishyPlaces: sentence lowercase first (high signal; don’t lose under cap)
 			['/[.!?][ \x{00A0}]+[а-я]/u', 'изречение', 'Изречение с малка буква'],
-			['/[.!?][ \x{00A0}]*[—–-][ \x{00A0}]*[а-я]/u', 'изречение', 'Изречение/реч с малка буква след точка'],
+			// ! / ? / … before the dash is normal dialogue: „! — каза тя“.
+			// A lone period is not: „. — той погледна“. „..“ / „...“ is ellipsis, not that period.
+			['/(?<![.!?…])\.[ \x{00A0}]*[—–-][ \x{00A0}]*[а-я]/u', 'изречение', 'Точка преди тире и малка буква'],
 			['/[!?]…[ \x{00A0}]+[а-я]/u', 'изречение', 'Изречение с малка буква'],
 			['/…[!?][ \x{00A0}]+[а-я]/u', 'изречение', 'Изречение с малка буква'],
 			['/\?[ \x{00A0}]+[а-я]/u', 'изречение', 'Въпрос + малка буква'],
-			['/\. — [а-я]/u', 'реч', 'Точка преди пряка реч с малка'],
+			['/(?<![.!?…])\. — [а-я]/u', 'реч', 'Точка преди пряка реч с малка'],
 			['/\t_?— [а-я]/u', 'реч', 'Пряка реч с малка буква'],
 			['/\t— _?[а-я]/u', 'реч', 'Пряка реч с малка буква'],
 			// —дума or —_Дума (no space); —_ / —__ alone is fine (closing marker)
@@ -980,8 +1005,10 @@ class SfbChecker {
 	}
 
 	/**
-	 * Body paragraph / line that does not end with . ? ! or … (after peeling
-	 * trailing _ / {/e} / quotes). Not always wrong (e.g. attribution), but must surface.
+	 * Body paragraph / line that does not end with . ? ! : or … (after peeling
+	 * trailing _ / {/e} / quotes). Colon and ellipsis are valid endings
+	 * (реплика преди пряка реч, незавършена мисъл). Not always wrong otherwise
+	 * (e.g. attribution), but must surface.
 	 * Skips titles, notes, poems/preformatted interiors.
 	 */
 	private function checkParagraphEndPunctuation(array $lines): array {
@@ -1024,6 +1051,7 @@ class SfbChecker {
 
 			$content = preg_replace('/^\t+/u', '', $line) ?? $line;
 			$content = rtrim($content);
+			$content = preg_replace('/[\x{00A0}\x{202F}\x{2007}\x{2009}\x{200A}]+$/u', '', $content) ?? $content;
 			if ($content === '') {
 				continue;
 			}
@@ -1045,17 +1073,19 @@ class SfbChecker {
 			if ($core === '' || !preg_match('/\p{L}|\p{N}/u', $core)) {
 				continue;
 			}
-			// Terminal . ? ! … or ...
-			if (preg_match('/[.!?…]$/u', $core) || preg_match('/\.\.\.$/u', $core)) {
+			// Terminal . ? ! : … or ...
+			if (preg_match('/[.!?:…]$/u', $core) || preg_match('/\.\.\.$/u', $core)) {
 				continue;
 			}
 
-			$hit = mb_strlen($content) > 70 ? ('…' . mb_substr($content, -70)) : $content;
+			// Real tail only — a leading clip mark is not in the line, so the
+			// list/snippet would otherwise miss the actual ending.
+			$hit = mb_strlen($content) > 70 ? mb_substr($content, -70) : $content;
 			$issues[] = $this->issue(
 				'paragraph',
 				'Mandor',
 				'абзац',
-				'Край на абзац без . ? ! или …',
+				'Край на абзац без . ? ! : или …',
 				$hit,
 				$i
 			);

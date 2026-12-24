@@ -1,6 +1,6 @@
 {% extends 'layout.html.twig' %}
 
-{% set sfb_v = '20260310k' %}
+{% set sfb_v = '20261224b' %}
 {% set js_extra = ['text'] %}
 
 {% block stylesheets %}
@@ -659,6 +659,7 @@
 				<label class="small" for="check-edit">Редакция (кратък фрагмент около проблема)</label>
 				<textarea id="check-edit" rows="4"></textarea>
 				<div class="modal-actions">
+					<button type="button" class="btn-sfb" id="check-goto" title="Заведи ме на това място в текста">Към текста</button>
 					<button type="button" class="btn-sfb btn-ghost" id="check-skip">Пропусни</button>
 					<button type="button" class="btn-sfb btn-primary" id="check-apply">Запиши</button>
 				</div>
