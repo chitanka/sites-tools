@@ -1236,7 +1236,15 @@ class SfbFormatter {
 				$joined = rtrim($dm[1]);
 				$suffix = ' ' . $dm[2];
 			}
-			$joined = preg_replace('/^\s+/u', '', $joined) ?? $joined;
+			// Spaces that sat inside the Word run stay outside _ / __ .
+			// „е “ + „хвърчала“ must become „__е__ хвърчала“, not „__е__хвърчала“.
+			$leadWs = '';
+			$trailWs = '';
+			if (preg_match('/^(\s*)([\s\S]*?)(\s*)$/u', $joined, $ws)) {
+				$leadWs = $ws[1];
+				$joined = $ws[2];
+				$trailWs = $ws[3];
+			}
 			$joined = $this->parser->unwrapEmphasis($joined);
 			// Emphasis (e/s): keep both when the span is bold+italic — never let the
 			// second finding overwrite the first with only _ or only __.
@@ -1262,9 +1270,14 @@ class SfbFormatter {
 					}
 				}
 			}
-			$p['runs'][$ri]['sfb'] = $prefix . $marked . $suffix;
+			if ($marked === '' && $joined === '') {
+				$marked = $leadWs . $trailWs;
+				$leadWs = '';
+				$trailWs = '';
+			}
+			$p['runs'][$ri]['sfb'] = $prefix . $leadWs . $marked . $trailWs . $suffix;
 			$p['runs'][$ri]['text'] = ($prefix !== '' ? rtrim($prefix) . ($joined !== '' ? ' ' : '') : '')
-				. $joined
+				. $leadWs . $joined . $trailWs
 				. ($suffix !== '' ? ' ' . trim($suffix) : '');
 			$p['plain'] = $this->plainFromRuns($p['runs']);
 			return;
@@ -1304,7 +1317,13 @@ class SfbFormatter {
 		if ($after !== '' && preg_match('/^([-\x{2013}\x{2014}])/u', $after) && !preg_match('/\s$/u', $inner === '' ? $before : '')) {
 			// space will be ensured by normalizeSpeechMarkers / optimizeModifiers
 		}
-		$inner = preg_replace('/^\s+/u', '', $inner) ?? $inner;
+		$leadWs = '';
+		$trailWs = '';
+		if (preg_match('/^(\s*)([\s\S]*?)(\s*)$/u', $inner, $ws)) {
+			$leadWs = $ws[1];
+			$inner = $ws[2];
+			$trailWs = $ws[3];
+		}
 		$inner = $this->parser->unwrapEmphasis($inner);
 		$wantItalic = ($kind === 'italic') || $this->parser->sfbHasItalic($joined);
 		$wantBold = ($kind === 'bold') || $this->parser->sfbHasBold($joined);
@@ -1312,6 +1331,13 @@ class SfbFormatter {
 			$marked = $this->parser->emphasisSfb($inner, $wantItalic, $wantBold);
 		} else {
 			$marked = $this->parser->previewInlineMarker($inner, $code);
+		}
+		if ($marked === '' && $inner === '') {
+			$marked = $leadWs . $trailWs;
+			$leadWs = '';
+			$trailWs = '';
+		} else {
+			$marked = $leadWs . $marked . $trailWs;
 		}
 		$p['runs'] = [];
 		if ($before !== '') {
@@ -1321,7 +1347,7 @@ class SfbFormatter {
 			]];
 		}
 		$p['runs'][] = [
-			'text' => $inner,
+			'text' => $leadWs . $inner . $trailWs,
 			'sfb' => $marked,
 			'flags' => [
 				'bold' => false, 'italic' => false, 'underline' => false,
@@ -1334,7 +1360,7 @@ class SfbFormatter {
 				'strike' => false, 'sup' => false, 'sub' => false,
 			]];
 		}
-		$p['plain'] = $before . $inner . $after;
+		$p['plain'] = $before . $leadWs . $inner . $trailWs . $after;
 	}
 
 	/** @param array $runs */

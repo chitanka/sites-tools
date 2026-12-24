@@ -55,8 +55,8 @@ class SfbReplacer {
 	 * Structural blank lines per chitanka.info/docs/sfb/{section,divider} + forum:
 	 * - 2 before a section (from body / block end / …)
 	 * - 1 after a section heading (before body / E> / …)
-	 * - same-level consecutive section titles (multi-line): 0
-	 * - different-level consecutive sections (e.g. > then >>): 1
+	 * - consecutive section headings stay glued, same level or nested
+	 *   (> then >>): 0 blanks between them
 	 * - 1 above and below * * * (mandatory)
 	 * - body↔body outside blocks: 0 when $stripBodyGaps (button „Празни редове“);
 	 *   otherwise keep existing body gaps (plot “two blanks”, Word sync)
@@ -346,9 +346,9 @@ class SfbReplacer {
 			return 0;
 		}
 
-		// docs/sfb/section: multi-line same-level titles glued; different levels → 1
+		// Consecutive section headings stay glued, including > then >>.
 		if ($pk === 'section' && $nk === 'section') {
-			return ((int) $prev['level'] === (int) $next['level']) ? 0 : 1;
+			return 0;
 		}
 
 		// docs/sfb/divider: one blank above/below * * *
