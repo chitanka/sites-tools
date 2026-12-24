@@ -1,0 +1,70 @@
+{% set lib = chitanka_url %}
+<nav id="navigation">
+	<h2 class="sr-only">Навигация</h2>
+
+	<div id="search" role="search" title="Претърсване на библиотеката">
+		<h3 class="sr-only">Търсене</h3>
+		<form action="{{ lib }}/search" method="get" class="form-inline" role="form">
+			<div class="form-group">
+				<label for="q" class="sr-only">Дума или израз</label>
+				<div class="input-group input-group-sm">
+					<input type="search" id="q" name="q" class="form-control" value="" accesskey="т">
+					<span class="input-group-btn">
+						<button class="btn btn-default btn-sm" type="submit"><span class="fa fa-search"></span><span class="sr-only">Търсене</span></button>
+					</span>
+				</div>
+			</div>
+		</form>
+	</div>
+
+	<div id="user-tools">
+		<h3 class="sr-only">Лични инструменти</h3>
+		<ul class="user-tools-menu">
+			<li class="level-0 user-signin"><a href="{{ lib }}/login"><span class="fa fa-sign-in"></span> Вход</a></li>
+		</ul>
+	</div>
+
+	<div id="logo" role="banner">
+		<a href="{{ lib }}/" title="Към Моята библиотека"><span class="sr-only">Моята библиотека</span><span></span></a>
+	</div>
+
+	<div class="sidebar-menu">
+		<div class="navbody">
+			<h3>Читалня</h3>
+			<ul class="textmenu">
+				<li><a href="{{ lib }}/authors">Автори</a></li>
+				<li><a href="{{ lib }}/translators">Преводачи</a></li>
+				<li><a href="{{ lib }}/books">Книги</a></li>
+				<li><a href="{{ lib }}/texts">Произведения</a></li>
+				<li><a href="{{ lib }}/text/random">Случайна творба</a></li>
+				<li><a href="{{ lib }}/series">Серии</a></li>
+				<li><a href="{{ lib }}/sequences">Поредици</a></li>
+				<li><a href="{{ lib }}/texts/comments">Читателски мнения</a></li>
+			</ul>
+		</div>
+		<div class="navbody">
+			<h3>Работилница</h3>
+			<ul class="textmenu">
+				<li><a href="{{ path('sfb_editor') }}">Обработка на SFB</a></li>
+				<li><a href="{{ sandbox_url }}">Пясъчник</a></li>
+				<li><a href="{{ lib }}/new">Новодобавено</a></li>
+				<li><a href="{{ lib }}/statistics">Статистика</a></li>
+			</ul>
+		</div>
+		<div id="project-links" class="navbody">
+			<h3>Проекти</h3>
+			<ul class="textmenu">
+				<li><a href="{{ lib }}/">Библиотека</a></li>
+				<li><a href="//biblioman.chitanka.info">Библиоман</a></li>
+				<li><a href="//smehurko.chitanka.info">Смехурко</a></li>
+				<li><a href="//forum.chitanka.info">Форум</a></li>
+				<li><a href="//chat.chitanka.info">Чат</a></li>
+				<li><a href="//prevodi.chitanka.info">Дачко</a></li>
+				<li><a href="//wiki.workroom.chitanka.info">Читалие</a></li>
+				<li><a href="//rechnik.chitanka.info">Речник</a></li>
+				<li><a href="//gramofonche.chitanka.info">Грамофонче</a></li>
+				<li><a href="{{ path('sfb_editor') }}">Сръчко</a></li>
+			</ul>
+		</div>
+	</div>
+</nav>

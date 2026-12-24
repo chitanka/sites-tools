@@ -1,0 +1,6 @@
+twig:
+    default_path: '%kernel.project_dir%/templates'
+    globals:
+        asset_version: '1'
+        sandbox_url: '%sandbox_url%'
+        chitanka_url: '%chitanka_url%'

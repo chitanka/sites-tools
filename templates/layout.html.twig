@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{% block title %}{% if title is defined %}{{ title }}{% if subtitle is defined %} — {{ subtitle }}{% endif %} — {% endif %}Инструменти{% endblock %}</title>
+	<link rel="icon" href="{{ asset('favicon.png') }}" type="image/png">
+	<link rel="stylesheet" href="{{ asset('font-awesome/css/font-awesome.min.css') }}">
+	<link rel="stylesheet" href="{{ asset('css/chitanka.css') }}?v={{ asset_version }}">
+	<link rel="stylesheet" href="{{ asset('css/tools.css') }}?v={{ asset_version }}">
+	{% block stylesheets %}{% endblock %}
+</head>
+<body class="user-anonymous">
+	<nav class="jump-to-links">
+		<a id="jump-to-navigation" href="#navigation" class="sr-only">Към навигацията</a>
+	</nav>
+
+	<div id="content-wrapper" class="clearfix">
+		<div id="main-content-wrapper">
+			<main id="main-content" class="tools-main" role="main">
+				<div id="first-heading">
+					{% if title is defined %}
+						<h1>
+							{{ title }}
+							{% if subtitle is defined %}
+								<span class="subtitle">({{ subtitle }})</span>
+							{% endif %}
+						</h1>
+					{% endif %}
+				</div>
+				<div class="page-content">
+					{% block content %}{% endblock %}
+				</div>
+			</main>
+		</div>
+		{% include 'navlinks.html.twig' %}
+	</div>
+
+	<footer id="footer" role="contentinfo">
+		<h2 class="sr-only">Допълнителна информация</h2>
+		<ul>
+			<li><a href="{{ chitanka_url }}/about">За Моята библиотека</a></li>
+			<li><a href="{{ chitanka_url }}/rules">Правила</a></li>
+			<li><a href="{{ chitanka_url }}/faq">Въпроси и отговори</a></li>
+			<li><a href="{{ chitanka_url }}/feedback" title="Връзка с администраторите на библиотеката">Връзка с екипа</a></li>
+		</ul>
+	</footer>
+
+	<nav>
+		<a href="#main-content" id="goto-top-link" title="Към началото на страницата"><span class="fa fa-chevron-circle-up"></span><span class="sr-only">Към началото на страницата</span></a>
+	</nav>
+
+	<script src="{{ asset('js/tools-nav.js') }}?v={{ asset_version }}"></script>
+	{% block javascripts %}{% endblock %}
+	{% block inline_js %}{% endblock %}
+</body>
+</html>

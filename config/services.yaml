@@ -1,0 +1,21 @@
+parameters:
+    sfb_tmp_dir: 'D:/xampp/xampp/sfb-tmp'
+    sfb_nomenclatures_ini: 'D:/chitanka_apps/MyLibPrep/MyLibNomenclatures.ini'
+    sfb_session_ttl: 86400
+    sandbox_url: 'http://localhost:8080/sandbox'
+    chitanka_url: 'http://localhost:8080'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            $sfbTmpDir: '%sfb_tmp_dir%'
+            $sfbNomenclaturesIni: '%sfb_nomenclatures_ini%'
+            $sfbSessionTtl: '%sfb_session_ttl%'
+            $sandboxUrl: '%sandbox_url%'
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
