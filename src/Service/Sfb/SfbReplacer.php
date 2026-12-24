@@ -60,6 +60,8 @@ class SfbReplacer {
 	 * - 1 above and below * * * (mandatory)
 	 * - body↔body outside blocks: 0 when $stripBodyGaps (button „Празни редове“);
 	 *   otherwise keep existing body gaps (plot “two blanks”, Word sync)
+	 * - standalone {img:…} / [картинка: …]: no extra blanks around the image
+	 *   (docs/sfb/images — the picture sits on its own line next to the text)
 	 * - no blanks around C>/E>/… unless a real plot separator
 	 * - inside P>/F>: 1 between verse/body lines (stanzas / preformatted)
 	 * - footnotes stick to host; title/@/# cluster packed
@@ -272,6 +274,10 @@ class SfbReplacer {
 		if (preg_match('/^\[\*+/u', $trim)) {
 			return ['kind' => 'note', 'level' => 0, 'block' => null];
 		}
+		// Standalone image line (applied {img:…} or pending [картинка: …])
+		if (preg_match('/^\{img:[^}]+\}$/u', $trim) || preg_match('/^\[картинка:\s*.+\]$/ui', $trim)) {
+			return ['kind' => 'image', 'level' => 0, 'block' => null];
+		}
 		if (preg_match('/^([ACDEFIPMTS])>$/u', $trim, $m)) {
 			return [
 				'kind' => $m[1] === 'I' ? 'info_open' : 'block_open',
@@ -389,34 +395,22 @@ class SfbReplacer {
 	 * Apply a character-level replace to paragraph plain/runs/cells
 	 * so the Word view matches the SFB text.
 	 *
-	 * Quotes MUST run on the whole paragraph (joined runs). Per-run replace
-	 * flips a closing “ at the start of a run into „ → dozens of “unclosed „”.
+	 * Character replaces run on the whole paragraph (joined runs).
+	 * Per-run replace treats each Word run as its own line: spaces
+	 * strips the trailing space of „ей! “ and the dash sticks to the
+	 * next word; quotes flip a closing “ at the start of a run into „.
 	 */
 	public function applyToDocument(array $document, string $action): array {
 		if (in_array($action, ['blank_lines', 'blanks', 'blank_single', 'single_blank', 'tabs'], true)) {
 			return $document;
 		}
 		$fn = $this->transformCallable($action);
-		$joinFirst = in_array($action, ['quotes_bg', 'quotes_fr', 'quotes_straight'], true);
 		$paras = $document['paragraphs'] ?? [];
 		foreach ($paras as &$p) {
-			if ($joinFirst && !empty($p['runs']) && is_array($p['runs'])) {
+			if (!empty($p['runs']) && is_array($p['runs'])) {
 				$this->applyFnToJoinedRuns($p, $fn);
-			} else {
-				if (isset($p['plain'])) {
-					$p['plain'] = $fn((string) $p['plain']);
-				}
-				if (!empty($p['runs']) && is_array($p['runs'])) {
-					foreach ($p['runs'] as &$run) {
-						if (isset($run['text'])) {
-							$run['text'] = $fn((string) $run['text']);
-						}
-						if (!empty($run['sfb'])) {
-							$run['sfb'] = $fn((string) $run['sfb']);
-						}
-					}
-					unset($run);
-				}
+			} elseif (isset($p['plain'])) {
+				$p['plain'] = $fn((string) $p['plain']);
 			}
 			if (!empty($p['rows']) && is_array($p['rows'])) {
 				foreach ($p['rows'] as &$row) {
@@ -475,25 +469,69 @@ class SfbReplacer {
 			$p['runs'] = $runs;
 			return;
 		}
-		// Length changed (OCR ,,→“) — put whole result on first run, clear the rest
-		$first = true;
-		foreach ($runs as &$run) {
-			if ($first) {
-				$run['text'] = $fixed;
-				if (!empty($run['sfb'])) {
-					$run['sfb'] = $fixed;
+		// Length changed (spaces, …, OCR ,,→“) — keep each surviving character in its run
+		$p['runs'] = $this->redistributeJoinedRuns($runs, $parts, $fixed);
+		$p['plain'] = $fixed;
+	}
+
+	/**
+	 * Map a length-changing paragraph transform back onto the original runs.
+	 * Deleted characters drop out; inserted characters stay in the current run.
+	 *
+	 * @param array<int,array> $runs
+	 * @param string[] $parts
+	 * @return array<int,array>
+	 */
+	private function redistributeJoinedRuns(array $runs, array $parts, string $fixed): array {
+		$srcChars = [];
+		$srcRun = [];
+		foreach ($parts as $ri => $part) {
+			foreach ($this->utf8Chars((string) $part) as $ch) {
+				$srcChars[] = $ch;
+				$srcRun[] = $ri;
+			}
+		}
+		$fixChars = $this->utf8Chars($fixed);
+		$buckets = array_fill(0, count($runs), '');
+		$si = 0;
+		$n = count($srcChars);
+		$lastRun = 0;
+		foreach ($fixChars as $ch) {
+			$matched = false;
+			$limit = min($n, $si + 16);
+			for ($look = $si; $look < $limit; $look++) {
+				if ($srcChars[$look] === $ch) {
+					$si = $look;
+					$matched = true;
+					break;
 				}
-				$first = false;
+			}
+			if ($matched) {
+				$lastRun = $srcRun[$si];
+				$buckets[$lastRun] .= $ch;
+				$si++;
 			} else {
-				$run['text'] = '';
-				if (isset($run['sfb'])) {
-					$run['sfb'] = '';
-				}
+				$buckets[$lastRun] .= $ch;
+			}
+		}
+		foreach ($runs as $i => &$run) {
+			$chunk = $buckets[$i] ?? '';
+			$run['text'] = $chunk;
+			if (!empty($run['sfb'])) {
+				$run['sfb'] = $chunk;
 			}
 		}
 		unset($run);
-		$p['runs'] = $runs;
-		$p['plain'] = $fixed;
+		return $runs;
+	}
+
+	/** @return string[] */
+	private function utf8Chars(string $s): array {
+		if ($s === '') {
+			return [];
+		}
+		$chars = preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY);
+		return $chars === false ? [] : $chars;
 	}
 
 	/** Bound transform for one replace action — avoids switch-per-string in applyToDocument. */
