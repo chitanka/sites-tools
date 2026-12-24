@@ -1161,7 +1161,7 @@ class SfbChecker {
 		if (preg_match('/^[ACDEFINPRSTM]>\t/u', $trim)) {
 			return false;
 		}
-		if (preg_match('/^\[\*+/u', $trim) || preg_match('/^\{img:/u', $trim)) {
+		if (preg_match('/^\[\*+/u', $trim) || preg_match('/^\{img:/u', $trim) || preg_match('/^\[картинка:/ui', $trim)) {
 			return false;
 		}
 		return true;

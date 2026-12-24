@@ -1341,6 +1341,45 @@ body.sfb-doc-expanded { overflow: hidden; }
 	box-shadow: 0 0 0 2px #c87800, inset 0 0 0 2px #ffe08a;
 	transition: box-shadow .15s ease;
 }
+.sfb-editor .sfb-edit-stack {
+	position: relative;
+}
+.sfb-editor .sfb-edit-backdrop {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	padding: .75rem .9rem;
+	overflow: hidden;
+	pointer-events: none;
+	border: 1px solid transparent;
+	border-radius: 4px;
+	background: #fff;
+	color: transparent;
+	font-family: Consolas, Menlo, monospace;
+	font-size: .92em;
+	line-height: 1.55;
+	white-space: pre;
+	box-sizing: border-box;
+}
+.sfb-editor .sfb-edit-stack .sfb-edit {
+	position: relative;
+	z-index: 1;
+	background: transparent;
+}
+.sfb-editor .sfb-edit.has-check-hit::selection {
+	background: transparent;
+	color: inherit;
+}
+.sfb-editor .sfb-edit-backdrop .hit-mark {
+	background: #cfe8ff;
+	color: transparent;
+	border-radius: 2px;
+	box-shadow: inset 0 0 0 1px #7eb6e8;
+}
+.sfb-editor .sfb-edit-backdrop .hit-mark.hit-latin {
+	background: #ffe566;
+	box-shadow: inset 0 0 0 1px #d4a800;
+}
 .sfb-editor #info-file-preview {
 	max-height: 22em;
 	min-height: 6em;

@@ -1865,6 +1865,7 @@
 			// Force fill even if textarea already has a short leftover (e.g. only I>…I$)
 			if (el && text != null && text !== '' && el.value !== text) {
 				el.value = text;
+				clearCheckHit();
 			} else {
 				fillEditor(el, text);
 			}
@@ -2699,6 +2700,74 @@
 			ta.scrollTop = Math.max(0, (lineNo - 4) * lh);
 		}
 
+		function ensureCheckHighlight() {
+			var ta = $('#check-view');
+			if (!ta || !ta.parentNode) return null;
+			if (ta.parentNode.classList && ta.parentNode.classList.contains('sfb-edit-stack')) {
+				return ta.parentNode;
+			}
+			var stack = document.createElement('div');
+			stack.className = 'sfb-edit-stack';
+			var back = document.createElement('pre');
+			back.className = 'sfb-edit-backdrop';
+			back.setAttribute('aria-hidden', 'true');
+			ta.parentNode.insertBefore(stack, ta);
+			stack.appendChild(back);
+			stack.appendChild(ta);
+			ta.addEventListener('scroll', function () {
+				back.scrollTop = ta.scrollTop;
+				back.scrollLeft = ta.scrollLeft;
+			});
+			ta.addEventListener('input', function () {
+				clearCheckHit();
+			});
+			return stack;
+		}
+
+		function clearCheckHit() {
+			var ta = $('#check-view');
+			if (!ta || !ta.parentNode) return;
+			var back = ta.parentNode.querySelector('.sfb-edit-backdrop');
+			if (back) back.innerHTML = '';
+			ta.classList.remove('has-check-hit');
+		}
+
+		function paintCheckHit(ta, start, end, kind) {
+			var stack = ensureCheckHighlight();
+			if (!stack || !ta) return;
+			var back = stack.querySelector('.sfb-edit-backdrop');
+			if (!back) return;
+			var text = ta.value || '';
+			start = Math.max(0, Math.min(text.length, start | 0));
+			end = Math.max(start, Math.min(text.length, end | 0));
+			var cls = kind === 'latin' ? 'hit-mark hit-latin' : 'hit-mark';
+			back.innerHTML = esc(text.slice(0, start))
+				+ '<mark class="' + cls + '">' + esc(text.slice(start, end) || ' ') + '</mark>'
+				+ esc(text.slice(end))
+				+ '\n';
+			ta.classList.add('has-check-hit');
+			back.scrollTop = ta.scrollTop;
+			back.scrollLeft = ta.scrollLeft;
+		}
+
+		function scrollCheckHitIntoView(ta) {
+			if (!ta || !ta.parentNode) return;
+			var mark = ta.parentNode.querySelector('.sfb-edit-backdrop mark');
+			if (!mark) return;
+			var left = mark.offsetLeft;
+			var right = left + mark.offsetWidth;
+			if (left < ta.scrollLeft + 24) {
+				ta.scrollLeft = Math.max(0, left - 48);
+			} else if (right > ta.scrollLeft + ta.clientWidth - 24) {
+				ta.scrollLeft = Math.max(0, right - ta.clientWidth + 48);
+			}
+			var back = ta.parentNode.querySelector('.sfb-edit-backdrop');
+			if (back) {
+				back.scrollTop = ta.scrollTop;
+				back.scrollLeft = ta.scrollLeft;
+			}
+		}
+
 		function jumpToIssueInText(issue) {
 			if (!issue) return;
 			closeModals();
@@ -2717,6 +2786,8 @@
 			try { ta.focus(); } catch (err) { /* ignore */ }
 			try { ta.setSelectionRange(loc.start, Math.max(loc.start + 1, loc.end)); } catch (err2) { /* ignore */ }
 			scrollTextareaToOffset(ta, loc.start);
+			paintCheckHit(ta, loc.start, loc.end, issue.kind || '');
+			scrollCheckHitIntoView(ta);
 			ta.classList.add('sfb-jump-flash');
 			clearTimeout(jumpToIssueInText._t);
 			jumpToIssueInText._t = setTimeout(function () {
