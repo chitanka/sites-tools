@@ -694,10 +694,15 @@ class SfbEditorController extends AbstractController {
 		}
 		$zip->close();
 
+		$zipName = $base . '.zip';
 		$response = new BinaryFileResponse($zipPath);
+		// BinaryFileResponse guesses MIME via symfony/mime, which this app does not install.
+		$response->headers->set('Content-Type', 'application/zip');
+		$response->headers->set('X-Content-Type-Options', 'nosniff');
 		$response->setContentDisposition(
 			ResponseHeaderBag::DISPOSITION_ATTACHMENT,
-			$base . '.zip'
+			$zipName,
+			preg_replace('/[^\x20-\x7E]/', '_', $zipName)
 		);
 		return $response;
 	}
